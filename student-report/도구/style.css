@@ -132,3 +132,10 @@ table.tl .r { text-align:right; } table.tl td.g { color:var(--ink2); } table.tl 
 .foot { margin-top:auto; display:flex; justify-content:space-between; align-items:flex-end; font-size:7.4pt; color:var(--ink2);
         border-top:1px solid var(--line); padding-top:1.8mm; }
 .foot b { color:var(--navy); font-size:9pt; }
+/* 전체 응시생과 비교 */
+table.cmpt td, table.cmpt th { padding:1.3mm 2mm; } table.cmpt tr.sum td { border-top:1.5px solid var(--navy); font-weight:700; }
+.df { font-weight:700; } .df.up { color:#2f7d4f; } .df.dn { color:var(--red); }
+.chips { display:flex; flex-wrap:wrap; gap:2mm; margin-top:2.2mm; }
+.chips span { background:var(--soft); border-radius:10mm; padding:0.8mm 3.2mm; font-size:8.4pt; color:var(--ink2); }
+.chips b { color:var(--navy); }
+.grp { font-size:8.4pt; color:var(--ink2); margin-top:1.8mm; } .grp b { color:var(--navy); }

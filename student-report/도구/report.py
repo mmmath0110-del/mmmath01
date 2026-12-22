@@ -70,6 +70,12 @@ class Exam:
         scores = [self.score(s) for s in self.students]
         self.avg = sum(scores) / len(scores) if scores else 0
         self.top = max(scores) if scores else 0
+        self.n = len(scores)
+        # (선택) 전체 응시생 통계: 결과를 일부 학생만 넣었을 때, 성적표의 전체 평균·최고점 등을 그대로 쓴다
+        self.stats = e.get("stats")
+        if self.stats:
+            self.avg, self.top, self.n = self.stats["avg"], self.stats["top"], self.stats["n"]
+        self.cmp_label = (self.stats or {}).get("label", "반")
 
     def earned(self, s, q):
         if q["no"] in s["partial"]:
@@ -189,8 +195,8 @@ def bars(rows, lw, sub_key="sub"):
     return f'<div style="--lw:{lw}">{"".join(out)}</div>'
 
 
-def compare(score, avg, top, mx):
-    rows = [("내 점수", score, "me"), ("반 평균", avg, ""), ("반 최고점", top, "")]
+def compare(score, avg, top, mx, label="반"):
+    rows = [("내 점수", score, "me"), (f"{label} 평균", avg, ""), (f"{label} 최고점", top, "")]
     return "".join(f'<div class="cmp"><span>{lb}</span><div class="tr"><div class="fl {c}" style="width:{max(v/mx*100,1.5):.1f}%"></div></div>'
                    f'<b>{fmt(round(v,1))}점</b></div>' for lb, v, c in rows)
 
@@ -244,7 +250,7 @@ def score_card(ex, s, show_compare):
     note = ""
     if ex.awards:
         note = "<div class='note'>" + " · ".join(f"{n} {c}점" for c, n in ex.awards) + f" (만점 {fmt(ex.max)}점)</div>"
-    cmp_html = f'<div class="cmpbox">{compare(sc, ex.avg, ex.top, ex.max)}</div>' if show_compare else ""
+    cmp_html = f'<div class="cmpbox">{compare(sc, ex.avg, ex.top, ex.max, ex.cmp_label)}</div>' if show_compare else ""
     return (f'<div class="card"><h3>종합 결과</h3><div class="score">{ring(sc/ex.max, fmt(sc), f"점 / {fmt(ex.max)}점")}'
             f'<div class="stats">맞힌 문항 <b>{n_ok}</b> / {len(ex.qs)}<br>정답률 <b>{round(sc/ex.max*100)}%</b><br>{award}</div>'
             f'{cmp_html}</div>{note}</div>')
@@ -255,10 +261,42 @@ def info_card(s, ex, rows):
     return f'<div class="card"><h3>학생 정보</h3><dl class="who"><dt>이름</dt><dd class="name">{s["name"]}</dd>{dl}</dl></div>'
 
 
+def stats_card(ex, s):
+    """전체 응시생(과 같은 반)과 비교. exam.json 의 stats, results.json 학생의 rank·group 을 쓴다. 다른 학생 정보는 넣지 않는다."""
+    st = ex.stats
+    if not st:
+        return ""
+    sc = ex.score(s)
+    def diff(a, b):
+        d = round(a - b, 1)
+        cls = "up" if d > 0 else ("dn" if d < 0 else "")
+        return f'<span class="df {cls}">{"+" if d > 0 else ""}{d:.1f}</span>'
+    rows = ""
+    for sec in st.get("sections", []):
+        mine = sum(ex.earned(s, q) for q in ex.qs if q.get("section") == sec["name"])
+        rows += (f'<tr><td>{sec["name"]}</td><td class="r"><b>{fmt(mine)}</b> / {fmt(sec["max"])}</td>'
+                 f'<td class="r">{sec["avg"]:.1f}</td><td class="r">{diff(mine, sec["avg"])}</td></tr>')
+    rows += (f'<tr class="sum"><td>총점</td><td class="r"><b>{fmt(sc)}</b> / {fmt(ex.max)}</td>'
+             f'<td class="r">{st["avg"]:.1f}</td><td class="r">{diff(sc, st["avg"])}</td></tr>')
+    chips = [f'응시 <b>{st["n"]}</b>명', f'최고 <b>{fmt(st["top"])}</b>점']
+    if "low" in st:
+        chips.append(f'최저 <b>{fmt(st["low"])}</b>점')
+    if s.get("rank"):
+        chips.append(f'순위 <b>{s["rank"]}</b>등 / {st["n"]}명' + (" (공동)" if s.get("rank_tie") else ""))
+    g = s.get("group")
+    gline = ""
+    if g:
+        gline = (f'<div class="grp">같은 반 <b>{g["name"]}</b> ({g["n"]}명) · 평균 <b>{g["avg"]:.1f}</b>점 · 최고 <b>{fmt(g["top"])}</b>점'
+                 f' · 내 점수와 반 평균 차이 {diff(sc, g["avg"])}점</div>')
+    return (f'<div class="card"><h3>{st.get("label", "전체")} 응시생과 비교<small>{st.get("note", "")}</small></h3>'
+            f'<table class="tl cmpt"><tr><th>구분</th><th class="r">내 점수</th><th class="r">{st.get("label", "전체")} 평균</th><th class="r">차이</th></tr>{rows}</table>'
+            f'<div class="chips">{"".join(f"<span>{c}</span>" for c in chips)}</div>{gline}</div>')
+
+
 # ───────────────────────── 데일리 (1장) ─────────────────────────
 
 def build_daily(ex, s):
-    cmp_ok = len(ex.students) >= 3
+    cmp_ok = ex.n >= 3
     head = header(f"{ex.grade} · {ex.date}", f'{s["name"]} 학생 {ex.title} 리포트', ex.grade, "데일리 리포트")
     foot = footer(f"{ex.title} · 학원에서 채점·분석한 자료입니다.")
     nxt = s.get("next", [])
@@ -285,7 +323,7 @@ def build_exam(ex, s):
         f"안녕하세요, {ACADEMY}입니다. 이번 {ex.title} 결과를 보내 드립니다.",
         f"점수만 보내 드리기보다, {c}가 시험지에 남긴 풀이 과정을 한 문제씩 살펴 어디에서 잘했고 어디에서 막혔는지 이 리포트에 정리했습니다."]
     letter = "".join(f"<p>{x}</p>" for x in ([letter] if isinstance(letter, str) else letter))
-    cmp_ok = len(ex.students) >= 3
+    cmp_ok = ex.n >= 3
     lv = ex.level_rows(s)
     right_chart = (f'<div class="card"><h3>단계별 정답률</h3>{bars(lv, "24mm")}<div class="note">뒤 번호로 갈수록 어려워지는 구성 기준입니다.</div></div>'
                    if lv else "")
@@ -301,6 +339,7 @@ def build_exam(ex, s):
     blocks = [
         f'<div class="card letter"><div class="hi">{c} 학부모님께</div>{letter}<div class="sign">{ACADEMY} 드림</div></div>',
         f'<div class="top">{info_card(s, ex, [("학교", s.get("school")), ("학년", ex.grade), ("시험", ex.title), ("날짜", ex.date)])}{score_card(ex, s, cmp_ok)}</div>',
+        stats_card(ex, s),
         f'<div class="card oneline"><b>한 줄 진단</b> &nbsp;{s["summary"]}</div>' if s.get("summary") else "",
         (f'<div class="tags"><div class="tagbox g"><div class="tt">✓ 이런 점이 좋아요</div>{tags(good)}</div>'
          f'<div class="tagbox f"><div class="tt">! 이런 점을 함께 키워요</div>{tags(focus)}</div></div>') if good or focus else "",
