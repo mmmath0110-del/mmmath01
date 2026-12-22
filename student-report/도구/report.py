@@ -420,7 +420,7 @@ def save_record(ex):
     for s in ex.students:
         sc = ex.score(s)
         wb["시험기록"].append([ex.date, ex.id, ex.title, kind, ex.grade, s["name"], s.get("school", ""), sc, ex.max,
-                             round(sc / ex.max * 100, 1), round(ex.avg, 1), round(ex.avg / ex.max * 100, 1), len(ex.students)])
+                             round(sc / ex.max * 100, 1), round(ex.avg, 1), round(ex.avg / ex.max * 100, 1), ex.n])
         for r in ex.unit_rows(s):
             wb["단원기록"].append([ex.date, ex.id, ex.grade, s["name"], r["unit"], r["got"], r["tot"]])
     for ws in wb.worksheets:
