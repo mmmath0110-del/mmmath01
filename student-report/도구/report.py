@@ -98,7 +98,8 @@ class Exam:
             got, tot = sum(self.earned(s, q) for q in qs), sum(q["points"] for q in qs)
             ok = sum(self.mark(s, q) == "ok" for q in qs)
             rows.append(dict(unit=u, short=self.units[u], n=len(qs), ok=ok, got=got, tot=tot, p=got / tot,
-                             part=any(self.mark(s, q) == "part" for q in qs)))
+                             part=any(self.mark(s, q) == "part" for q in qs),
+                             mixed=len({q["points"] for q in qs}) > 1))  # 배점이 섞이면 문항 수 대신 점수로 표시
         return rows
 
     def level_rows(self, s):
@@ -109,7 +110,7 @@ class Exam:
             sub = f"{min(nos)}~{max(nos)}번" if nos and max(nos) - min(nos) + 1 == len(nos) else f"{len(qs)}문항"
             got, tot = sum(self.earned(s, q) for q in qs), sum(q["points"] for q in qs)
             rows.append(dict(unit=l, sub=sub, ok=sum(self.mark(s, q) == "ok" for q in qs), n=len(qs), got=got, tot=tot, p=got / tot,
-                             part=any(self.mark(s, q) == "part" for q in qs)))
+                             part=any(self.mark(s, q) == "part" for q in qs), mixed=len({q["points"] for q in qs}) > 1))
         return rows
 
 
@@ -181,7 +182,7 @@ def bars(rows, lw, sub_key="sub"):
     out = []
     for r in rows:
         sub = r[sub_key] if sub_key in r else (f'{r["n"]}문항' if "n" in r else "")
-        right = f'({fmt(r["got"])}/{fmt(r["tot"])}점)' if r.get("part") or not r.get("n") else f'({r["ok"]}/{r["n"]})'
+        right = f'({fmt(r["got"])}/{fmt(r["tot"])}점)' if r.get("part") or r.get("mixed") or not r.get("n") else f'({r["ok"]}/{r["n"]})'
         out.append(f'<div class="bar"><div class="lb">{r["unit"]}<small>{sub}</small></div>'
                    f'<div class="tr"><div class="{"fl top" if r["p"] == best else "fl"}" style="width:{max(r["p"]*100,1.5):.1f}%"></div></div>'
                    f'<div class="vl">{round(r["p"]*100)}% <small>{right}</small></div></div>')
