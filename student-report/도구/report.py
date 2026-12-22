@@ -333,6 +333,22 @@ def build_exam(ex, s):
         b = ("s", "강점") if r["p"] >= 0.75 else (("m", "보통") if r["p"] >= 0.5 else ("w", "집중 보완"))
         acs += (f'<div class="ac"><div class="t"><b>{r["unit"]}<span class="badge {b[0]}">{b[1]}</span></b><span class="pct">{round(r["p"]*100)}%</span></div>'
                 f'<div class="mini"><div style="width:{max(r["p"]*100,2):.0f}%"></div></div><p>{s.get("area_comment", {}).get(r["unit"], "")}</p></div>')
+    improve = s.get("improve", [])
+    diag_card = ""
+    if improve:  # 단원별 진단 + 개선 방향을 한 카드로 (4주 계획 대신)
+        chips = ""
+        for r in ex.unit_rows(s):
+            b = ("s", "강점") if r["p"] >= 0.75 else (("m", "보통") if r["p"] >= 0.5 else ("w", "보완"))
+            chips += (f'<div class="uc"><div class="ut">{r["unit"]}</div><div class="mini"><div style="width:{max(r["p"]*100,2):.0f}%"></div></div>'
+                      f'<div class="ub"><b>{round(r["p"]*100)}%</b><span class="badge {b[0]}">{b[1]}</span></div></div>')
+        items = ""
+        for i, it in enumerate(improve, 1):
+            ev = f'<span class="ev">근거 {it["evidence"]}</span>' if it.get("evidence") else ""
+            items += (f'<div class="ii"><span class="no">{i}</span><div><div class="it"><b>{it["title"]}</b>{ev}</div>'
+                      f'<p>{it.get("diag", "")}</p><p class="how"><b>이렇게 개선해요</b> {it.get("how", "")}</p></div></div>')
+        keep = f'<div class="keep"><b>지금처럼 지켜 갈 강점</b> {s["keep"]}</div>' if s.get("keep") else ""
+        diag_card = (f'<div class="card diag"><h3>종합 진단 · {c}가 이렇게 개선하면 좋아요<small>시험지 풀이와 단원별 결과를 함께 보고 정리했습니다</small></h3>'
+                     f'<div class="ucs" style="grid-template-columns:repeat({len(ex.unit_rows(s))},1fr)">{chips}</div>{items}{keep}</div>')
     wks = "".join(f'<div class="wk"><span class="w">{w}</span><div class="h">{h}</div><p>{t}</p></div>' for w, h, t in s.get("plan", []))
     home = "".join(f'<li><span>{i}</span>{t}</li>' for i, t in enumerate(s.get("home", []), 1))
     good, focus = s.get("tags_good", []), s.get("tags_focus", [])
@@ -347,8 +363,8 @@ def build_exam(ex, s):
         f'<div class="card"><h3>문항별 결과</h3>{qgrid(ex, s)}</div>',
         f'<div class="card"><h3>틀린 문제 하나하나 살펴보기<small>{c}의 시험지 풀이를 보고 정리했습니다</small></h3>{detail_table(ex, s)}</div>' if s.get("detail") else "",
         f'<div class="card"><h3>이 문제는 특히 잘 풀었어요</h3><div class="hl">{hls}</div></div>' if hls else "",
-        f'<div class="card"><h3>단원별 진단</h3><div class="areas">{acs}</div></div>',
-        f'<div class="card"><h3>{c}를 위한 맞춤 학습 계획</h3><div class="weeks" style="grid-template-columns:repeat({max(len(s.get("plan", [])),1)},1fr)">{wks}</div></div>' if wks else "",
+        diag_card or f'<div class="card"><h3>단원별 진단</h3><div class="areas">{acs}</div></div>',
+        "" if improve else f'<div class="card"><h3>{c}를 위한 맞춤 학습 계획</h3><div class="weeks" style="grid-template-columns:repeat({max(len(s.get("plan", [])),1)},1fr)">{wks}</div></div>' if wks else "",
         f'<div class="card home"><h3>가정에서 이렇게 도와주세요</h3><ul>{home}</ul></div>' if home else "",
         f'<div class="closing"><div class="t">마무리 말씀</div>{s.get("closing", "")}<div class="sign">{ACADEMY} 드림</div></div>' if s.get("closing") else "",
     ]
@@ -385,6 +401,8 @@ def render(jobs, outdir):
             over = pg.evaluate("""[...document.querySelectorAll('.page')].map(p=>{const f=p.querySelector('.foot');
                  return Math.round(p.getBoundingClientRect().bottom - f.getBoundingClientRect().bottom)})""")
             pages = pg.query_selector_all(".page")
+            for old in [*outdir.glob(f"{name}_*쪽.png"), outdir / f"{name}.png"]:  # 쪽 수가 줄었을 때 예전 쪽 사진이 남지 않게
+                old.unlink(missing_ok=True)
             for i, el in enumerate(pages, 1):
                 el.screenshot(path=str(outdir / (f"{name}_{i}쪽.png" if len(pages) > 1 else f"{name}.png")))
             pg.pdf(path=str(outdir / f"{name}.pdf"), format="A4", print_background=True)

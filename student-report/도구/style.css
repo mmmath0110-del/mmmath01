@@ -139,3 +139,16 @@ table.cmpt td, table.cmpt th { padding:1.3mm 2mm; } table.cmpt tr.sum td { borde
 .chips span { background:var(--soft); border-radius:10mm; padding:0.8mm 3.2mm; font-size:8.4pt; color:var(--ink2); }
 .chips b { color:var(--navy); }
 .grp { font-size:8.4pt; color:var(--ink2); margin-top:1.8mm; } .grp b { color:var(--navy); }
+/* 종합 진단 · 개선 방향 */
+.diag .ucs { display:grid; gap:2mm; margin-bottom:2mm; }
+.diag .uc { background:var(--soft); border-radius:2mm; padding:1.6mm 2.2mm; }
+.diag .ut { font-size:8pt; font-weight:700; line-height:1.3; min-height:7mm; }
+.diag .ub { display:flex; align-items:center; justify-content:space-between; font-size:8.6pt; } .diag .ub b { color:var(--navy); }
+.diag .ub .badge { margin-left:0; }
+.diag .ii { display:flex; gap:3mm; padding:1.8mm 0; border-top:1px solid var(--line); }
+.diag .ii .no { flex:none; width:6mm; height:6mm; border-radius:50%; background:var(--navy); color:#fff; font-weight:800; font-size:9pt;
+                display:flex; align-items:center; justify-content:center; margin-top:0.4mm; }
+.diag .it b { font-size:9.8pt; color:var(--navy); } .diag .ev { font-size:7.8pt; color:var(--ink2); margin-left:2mm; }
+.diag .ii p { font-size:8.5pt; line-height:1.5; margin-top:0.6mm; color:#2b3345; }
+.diag .ii p.how { background:#eef3fb; border-radius:1.6mm; padding:0.9mm 2.4mm; } .diag .ii p.how b { color:var(--navy); margin-right:1.5mm; }
+.diag .keep { margin-top:1.5mm; padding:2mm 3mm; border-radius:2mm; background:#eef6f0; font-size:8.7pt; } .diag .keep b { color:#2f7d4f; margin-right:1.5mm; }
